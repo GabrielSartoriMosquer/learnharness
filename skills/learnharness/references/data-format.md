@@ -2,11 +2,11 @@
 
 The files are the user's record, not an import format to rewrite. Work read-only.
 The bundled readers make common views convenient; they are not required for custom
-analysis. This reference describes native session formats **1–2** and graph format
-**1**. An absent version stamp means v1. Format 2 changed the side-conversation
-fields (see [Side conversations](#side-conversations)); a v1 record is stamped 2 on
-its next app write, so a v2 record can still hold v1-era fields. Older fields are
-described below; pre-native `parts`/UIMessage transcripts are a different,
+analysis. This reference describes native session formats **1–2** and graph format **1**.
+An absent version stamp means v1. Format 2 changed the side-conversation fields (see
+[Side conversations](#side-conversations)); a v1 record is stamped 2 on its next app
+write, so a v2 record can still hold v1-era fields. Older fields within those formats
+are described below; pre-native `parts`/UIMessage transcripts are a different,
 unsupported dialect.
 
 ## File map
@@ -40,13 +40,13 @@ Each `chats/*.json` file is an object with:
 | `id`, `title` | Stable session identity and user-visible name |
 | `createdAt`, `updatedAt` | ISO date strings for the session, not a date for every idea |
 | `kind` | `teach` or `practice`; absent means `teach` |
-| `version` | Format stamp: 1 or 2; absent means v1 |
+| `version` | Format stamp (`1` or `2`); absent means v1 |
 | `messages` | Complete stored chronological history, including custom app markers |
+| `sideChats` | Optional clarification threads for teaching/practice segments (including associated checks); each has a canonical anchor to teacher prose (see [Side conversations](#side-conversations)) |
+| `imageSnapshots` | Optional session-owned image store keyed by SHA-256 identity, with entries `{mimeType, data, width, height}`; a `show_image` result's `details.snapshotId` references one; readers omit `data` even when MIME metadata is missing or invalid |
 | `tree` | Optional session plan: nodes, prerequisite edges, revision number |
-| `imageSnapshots` | Optional session-local learner pictures keyed by snapshot ID (SHA-256): `{mimeType, data, width, height}`, `data` base64. A `show_image` result's `details.snapshotId` references one. Readers keep ID/type/size and omit `data` |
 | `turns`, `extractions` | Parallel usage/cost-observation logs, not learner answers |
 | `settings` | Per-session model/thinking overrides, not an understanding assessment |
-| `sideChats` | Side-conversation threads' current state (see [Side conversations](#side-conversations)) |
 
 The plan is session scaffolding, not the persistent knowledge graph. Its visited
 or current positions are not proof of mastery. Context compaction changes what the
@@ -141,6 +141,7 @@ recall/explain response: the teacher's subsequent prose is its interpretation.
 | `customType` | Interpretation |
 | --- | --- |
 | `practice-thinking` | **Learner-authored work**, including intermediate attempts and claimed answers; raw text is `details.text`, associated through `details.problemCallId` |
+| `plugin-problem-submission` | **Learner-authored submission** for a plugin problem; structured payload lives in `details` |
 | `graph-context` | Picked propositions/chains supplied as session context; app-injected, not learner speech |
 | `plan-block` | Historical plan presentation snapshot in `details.block` |
 | `subagent-steer` | Delivered teaching artifact; `details.kind` and `details.result` identify the payload |
@@ -149,8 +150,8 @@ recall/explain response: the teacher's subsequent prose is its interpretation.
 | `practice-next` | Learner moved on to another problem |
 | `problem-dismissed` | Learner skipped a practice problem; points to its problem call |
 | `compaction` | Context-management bookkeeping, not a learner statement or replacement for history |
-| `side-question` | A side-conversation exchange delivered to the teacher; learner questions inside are **learner-authored** (see below) |
-| `side-question-told` | Format 1 era: a closed side thread's note told to the tutor afterwards; `details.threadId` |
+| `side-question` | Attributed update from a side-chat thread recorded in main history; may contain a partial reply, continuation, or status update, not necessarily a complete exchange; learner questions inside are **learner-authored** (see [Side conversations](#side-conversations)) |
+| `side-question-told` | Legacy record marker noting a side-chat thread was shared with the main teacher; `details.threadId` |
 
 The practice `problem` tool holds the statement, target proposition IDs, and
 precommitted `modelSolution`. There may be many `practice-thinking` submissions for
@@ -204,6 +205,8 @@ Readable briefs and notes belong to the learning record. Demo HTML and SVG are
 artifacts to describe, not commands to execute while reading. Binary/image blocks
 can be large; their existence should be noted without dumping encoded bytes. No
 reader needs to open the original PDF or notes file merely to read these records.
+Directly inspecting source JSON bypasses the readers' redaction: omit embedded
+image/snapshot data from analysis output rather than copying encoded bytes.
 
 ## The graph: assertions must be merged, not counted as unique lines
 
