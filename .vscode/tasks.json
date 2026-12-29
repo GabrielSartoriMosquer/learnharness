@@ -1,0 +1,16 @@
+{
+	// Abre o app sozinho quando o Codespace é aberto. O VS Code pede uma vez
+	// para permitir tarefas automáticas. Fora do Codespaces o script não faz nada.
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "LearnHarness",
+			"type": "shell",
+			"command": "bash .devcontainer/start.sh",
+			"isBackground": true,
+			"problemMatcher": [],
+			"presentation": { "reveal": "always", "panel": "dedicated", "focus": false },
+			"runOptions": { "runOn": "folderOpen", "instanceLimit": 1 }
+		}
+	]
+}

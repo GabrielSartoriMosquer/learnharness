@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Roda na criação do Codespace (e a cada Rebuild): clona o repo de dados, cria
 # o atalho ~/sources (as ferramentas do agente resolvem caminhos relativos a
-# partir da home — src/agent/tools/fs-shared.ts), instala as dependências, o
+# partir da home — src/agent/tools/fs-shared.ts), instala o app, o
 # Claude Code (provedor claude-code do settings.json) e o Chromium que os
 # sub-agentes usam para verificar demos (src/agent/subagents/headless.ts).
 set -euo pipefail
@@ -10,6 +10,11 @@ DATA_DIR="${LH_DATA_DIR:-/workspaces/learnharness-data}"
 DATA_REPO_URL="${DATA_REPO_URL:-https://github.com/GabrielSartoriMosquer/learnharness-data.git}"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-/workspaces/.lh/claude}"
 PLAYWRIGHT_VERSION=1.63.0
+
+# O editor pode abrir (e rodar start.sh) antes de este script acabar: a trava
+# faz o app esperar o clone e a instalação.
+exec 9> "${TMPDIR:-/tmp}/learnharness-setup.lock"
+flock 9
 
 if [ ! -d "$DATA_DIR/.git" ]; then
 	git clone "$DATA_REPO_URL" "$DATA_DIR"
@@ -25,7 +30,8 @@ mkdir -p "$CLAUDE_DIR" 2>/dev/null || { sudo mkdir -p "$CLAUDE_DIR" && sudo chow
 chmod 700 "$CLAUDE_DIR"
 
 if [ "${SKIP_INSTALL:-}" != "1" ]; then
-	npm ci
+	# A versão oficial já compilada; o código deste repo não precisa de npm ci.
+	bash .devcontainer/start.sh --install
 	if ! command -v claude >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/claude" ]; then
 		curl -fsSL https://claude.ai/install.sh | bash
 	fi
