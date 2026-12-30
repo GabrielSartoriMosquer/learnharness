@@ -103,6 +103,13 @@ until [ -d "$DATA_DIR/.git" ]; do sleep 2; done
 exec 9> "$RUN_DIR/learnharness-setup.lock"
 flock -n 9 || { say "Aguardando a instalação inicial terminar..."; flock 9; }
 ensure_app || { say "A instalação do app falhou. Tente de novo: bash .devcontainer/start.sh"; exit 1; }
+# As questões de código (plugin Coding questions) rodam em Python, e a imagem
+# pode trazer só o python3-minimal, sem parte da biblioteca padrão.
+if ! python3 -c 'import dataclasses, decimal, json, unittest' 2>/dev/null; then
+	say "Instalando o Python para as questões de código..."
+	{ sudo -n apt-get update -qq && sudo -n apt-get install -y -qq python3; } > /dev/null 2>&1 < /dev/null \
+		|| say "Não deu para instalar o Python agora; o resto do app funciona normalmente."
+fi
 exec 9>&-
 
 # ─── Dados ─────────────────────────────────────────────────────────────────
@@ -161,6 +168,7 @@ when_ready() {
 		if curl -fsS -o /dev/null --max-time 5 "http://localhost:$PORT/" 2> /dev/null; then
 			touch "$APP_DIR/.abriu"
 			say "Pronto (versão $VERSION). Abra a porta $PORT na aba Portas. Salvo a cada $((SAVE_SECONDS / 60)) min; Ctrl+C fecha e salva."
+			timeout 10 node "$ROOT/.devcontainer/review-due.mjs" "$DATA_DIR" 2> /dev/null | while IFS= read -r d; do say "$d"; done
 			[ "$(newest_installed)" = "$VERSION" ] || return 0
 			rm -f "$APP_HOME/nao-abriu"
 			for d in "$APP_HOME"/[0-9]*/ "$APP_HOME"/.novo-*/; do
